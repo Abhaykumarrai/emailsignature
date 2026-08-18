@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Email Signature Generator — with EzRefer banner</title>
+<style>
+  :root {
+    --paper: #F7F4EE;
+    --ink: #1B1B1F;
+    --ink-soft: #4A4A55;
+    --muted: #7A7A85;
+    --rule: #E5DFD3;
+    --accent: #1E1B4B;
+    --accent-soft: #EEF0FA;
+    --success: #0F7B4A;
+    --warn: #B45309;
+    --teal: #255d7f;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  header.top {
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 24px;
+    margin-bottom: 32px;
+  }
+  header.top .eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  header.top h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 42px;
+    line-height: 1.05;
+    margin: 8px 0 6px;
+    letter-spacing: -0.01em;
+  }
+  header.top p {
+    margin: 0;
+    color: var(--ink-soft);
+    max-width: 60ch;
+  }
+
+  main.grid {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 32px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    main.grid { grid-template-columns: 1fr; gap: 24px; }
+    header.top h1 { font-size: 32px; }
+  }
+
+  section.panel {
+    background: #FFFFFF;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 24px;
+  }
+  section.panel h2 {
+    font-family: Georgia, serif;
+    font-size: 20px;
+    margin: 0 0 4px;
+  }
+  section.panel .subtitle {
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 20px;
+  }
+
+  .field { display: block; margin-bottom: 14px; }
+  .field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 6px;
+  }
+  .field .opt {
+    color: var(--muted);
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .field input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    font-size: 14px;
+    font-family: inherit;
+    background: #FDFCF9;
+    transition: border-color 0.15s;
+  }
+  .field input:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: #FFFFFF;
+  }
+
+  .form-section-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    font-weight: 700;
+    margin: 24px 0 12px;
+    padding-top: 16px;
+    border-top: 1px solid var(--rule);
+  }
+  .form-section-title:first-of-type {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  /* Color picker */
+  .color-picker {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .swatch {
+    width: 44px;
+    height: 44px;
+    border-radius: 4px;
+    border: 2px solid var(--rule);
+    cursor: pointer;
+    padding: 0;
+    position: relative;
+    transition: border-color 0.15s, transform 0.08s;
+  }
+  .swatch:hover { transform: translateY(-1px); }
+  .swatch.active {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+  .swatch.active::after {
+    content: '✓';
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 700;
+    font-size: 18px;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+  }
+  .swatch-label {
+    font-size: 13px;
+    color: var(--ink-soft);
+    line-height: 1.3;
+  }
+  .swatch-label b {
+    display: block;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .swatch-label code {
+    font-family: ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* Phone list */
+  .phone-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+    align-items: stretch;
+  }
+  .phone-row input { flex: 1; }
+  .btn-remove {
+    background: transparent;
+    border: 1px solid var(--rule);
+    padding: 0 12px;
+    cursor: pointer;
+    color: var(--muted);
+    border-radius: 3px;
+    font-size: 18px;
+    line-height: 1;
+    font-family: inherit;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .btn-remove:hover { color: var(--warn); border-color: var(--warn); }
+  .btn-add {
+    background: transparent;
+    border: 1px dashed var(--rule);
+    padding: 10px 14px;
+    cursor: pointer;
+    color: var(--ink-soft);
+    font-size: 13px;
+    font-family: inherit;
+    font-weight: 500;
+    border-radius: 3px;
+    width: 100%;
+    text-align: left;
+    transition: border-color 0.15s, color 0.15s, background 0.15s;
+    margin-top: 4px;
+  }
+  .btn-add:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-style: solid;
+  }
+
+  /* Preview */
+  .preview-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .preview-header h2 { margin: 0; }
+
+  button.copy {
+    background: var(--accent);
+    color: #FFFFFF;
+    border: 0;
+    padding: 12px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: transform 0.08s, background 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  button.copy:hover { background: #2D2A6B; }
+  button.copy:active { transform: translateY(1px); }
+  button.copy.copied { background: var(--success); }
+
+  .preview-frame {
+    background: #FFFFFF;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 36px 32px;
+    min-height: 320px;
+  }
+
+  /* Instructions */
+  section.instructions {
+    margin-top: 40px;
+    background: #FFFFFF;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 28px;
+  }
+  section.instructions h2 {
+    font-family: Georgia, serif;
+    font-size: 22px;
+    margin: 0 0 20px;
+  }
+  .tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    background: transparent;
+    border: 0;
+    padding: 10px 16px;
+    font-size: 14px;
+    font-family: inherit;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+  .tab-btn.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  .tab-panel ol { padding-left: 20px; margin: 0; }
+  .tab-panel li { margin-bottom: 10px; }
+  kbd {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-family: ui-monospace, monospace;
+    font-size: 12px;
+  }
+
+  details.raw {
+    margin-top: 24px;
+    background: #FFFFFF;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 20px 24px;
+  }
+  details.raw summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--ink-soft);
+    user-select: none;
+  }
+  details.raw textarea {
+    width: 100%;
+    min-height: 220px;
+    margin-top: 16px;
+    padding: 12px;
+    font-family: ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    background: #FBF9F4;
+    resize: vertical;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--ink);
+    color: #FFFFFF;
+    padding: 12px 20px;
+    border-radius: 3px;
+    font-size: 14px;
+    font-weight: 500;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 1000;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  footer.foot {
+    margin-top: 48px;
+    padding-top: 24px;
+    border-top: 1px solid var(--rule);
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="top">
+    <div class="eyebrow">the glove</div>
+    <h1>Official Email Signature</h1>
+  </header>
+
+  <main class="grid">
+
+    <!-- LEFT: Form -->
+    <section class="panel form-panel">
+      <h2>Your details</h2>
+      <p class="subtitle">Empty fields are hidden from the signature.</p>
+
+      <div class="form-section-title">Text color</div>
+      <div class="color-picker">
+        <button type="button" class="swatch active" data-color="black" style="background:#000000;" aria-label="Black"></button>
+        <div class="swatch-label"><b id="theme-label">Black</b><code id="theme-hex">#000000</code></div>
+      </div>
+      <div class="color-picker">
+        <button type="button" class="swatch" data-color="teal" style="background:#255d7f;" aria-label="Teal"></button>
+        <div class="swatch-label"><b>Teal</b><code>#255d7f</code></div>
+      </div>
+
+      <div class="form-section-title">Identity</div>
+
+      <div class="field">
+        <label for="in-name">Full name</label>
+        <input id="in-name" type="text" value="Anchal Sharma" autocomplete="off">
+      </div>
+
+      <div class="field">
+        <label for="in-title">Designation</label>
+        <input id="in-title" type="text" value="HR Executive" autocomplete="off">
+      </div>
+
+      <div class="field">
+        <label for="in-dept">Team / Department <span class="opt">(optional)</span></label>
+        <input id="in-dept" type="text" value="HR TEAM" autocomplete="off">
+      </div>
+
+      <div class="field">
+        <label for="in-company">Company</label>
+        <input id="in-company" type="text" value="Glove Talent Solutions Pvt Ltd." autocomplete="off">
+      </div>
+
+      <div class="form-section-title">Contact</div>
+
+      <div class="field">
+        <label for="in-email">Email</label>
+        <input id="in-email" type="email" value="anchal@theglove.co.in" autocomplete="off">
+      </div>
+
+      <div class="field">
+        <label>Phone numbers <span class="opt">(add as many as you need)</span></label>
+        <div id="phones-list">
+          <!-- populated by JS -->
+        </div>
+        <button type="button" class="btn-add" id="add-phone-btn">+ Add phone number</button>
+      </div>
+
+      <div class="form-section-title">Social <span style="text-transform:none;letter-spacing:0;font-weight:400;">(leave blank to hide icon)</span></div>
+
+      <div class="field">
+        <label for="in-linkedin">LinkedIn URL</label>
+        <input id="in-linkedin" type="url" value="https://linkedin.com/in/yourprofile" placeholder="https://linkedin.com/in/…" autocomplete="off">
+      </div>
+
+      <div class="field">
+        <label for="in-instagram">Instagram URL</label>
+        <input id="in-instagram" type="url" value="" placeholder="https://instagram.com/…" autocomplete="off">
+      </div>
+
+      <div class="field">
+        <label for="in-facebook">Facebook URL</label>
+        <input id="in-facebook" type="url" value="" placeholder="https://facebook.com/…" autocomplete="off">
+      </div>
+
+      <div class="field">
+        <label for="in-x">X (Twitter) URL</label>
+        <input id="in-x" type="url" value="" placeholder="https://x.com/…" autocomplete="off">
+      </div>
+
+    </section>
+
+    <!-- RIGHT: Preview + copy -->
+    <section class="panel preview-panel">
+      <div class="preview-header">
+        <h2>Preview</h2>
+        <button class="copy" id="copy-btn" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+          Copy signature
+        </button>
+      </div>
+
+      <div class="preview-frame">
+        <!-- ============================================================ -->
+        <!-- SIGNATURE STARTS HERE — this is what gets copied            -->
+        <!-- ============================================================ -->
+        <table id="sig-table" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-family:Georgia,'Times New Roman',serif;color:#333333;">
+          <tr><td style="padding-bottom:4px;color:#666666;font-size:13px;font-family:Georgia,'Times New Roman',serif;">Thanks &amp; Regards</td></tr>
+          <tr><td id="sig-name" style="font-family:'Bradley Hand','Brush Script MT','Lucida Handwriting','Segoe Script',cursive;font-size:32px;color:#000000;font-weight:bold;padding-bottom:2px;line-height:1.1;">Anchal Sharma</td></tr>
+          <tr id="sig-title-row"><td id="sig-title" style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:15px;color:#333333;padding-bottom:10px;">HR Executive</td></tr>
+          <tr><td id="sig-org" style="font-family:Georgia,'Times New Roman',serif;font-size:14px;color:#000000;padding-bottom:6px;"></td></tr>
+          <tr id="sig-email-row"><td style="padding-bottom:4px;"><a id="sig-email" href="mailto:anchal@theglove.co.in" style="color:#1a6bb8;text-decoration:underline;font-family:Georgia,'Times New Roman',serif;font-size:13px;">anchal@theglove.co.in</a></td></tr>
+          <tr id="sig-phones-row" style="display:none;"><td id="sig-phones" style="padding-bottom:4px;color:#000000;font-family:Georgia,'Times New Roman',serif;font-size:13px;line-height:1.6;"></td></tr>
+          <!-- The Glove logo -->
+          <tr>
+            <td style="padding:10px 0 6px;">
+              <a href="https://theglove.co.in/" target="_blank" style="text-decoration:none;">
+                <img src="https://theglove.co.in/images/logo/theglove-logo.png" alt="the glove" height="34" style="display:block;border:0;height:34px;">
+              </a>
+            </td>
+          </tr>
+          <tr id="sig-social-row"><td id="sig-social" style="padding-top:4px;"></td></tr>
+          <!-- EzRefer banner — light, modern, with EzRefer logo -->
+          <tr>
+            <td style="padding-top:16px;">
+              <a href="https://ezrefer.ai/" style="text-decoration:none;color:inherit;" target="_blank" rel="noopener">
+                <table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;width:520px;max-width:100%;background-color:#F0F7FA;border-left:4px solid #255d7f;">
+                  <tr>
+                    <td style="padding:18px 22px;">
+                      <table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;width:100%;">
+                        <tr>
+                          <!-- EzRefer logo -->
+                          <td valign="middle" style="padding-right:18px;">
+                            <img src="https://ezrefer.ai/_next/image?url=%2Fezrefer.png&amp;w=256&amp;q=75" alt="EzRefer" height="42" style="display:block;border:0;height:42px;max-height:42px;">
+                          </td>
+                          <!-- Divider -->
+                          <td width="1" bgcolor="#C7D6DE" style="width:1px;background-color:#C7D6DE;font-size:0;line-height:0;">&nbsp;</td>
+                          <!-- Text -->
+                          <td valign="middle" style="padding-left:18px;">
+                            <table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+                              <tr>
+                                <td style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;color:#1B1B1F;font-size:15px;font-weight:bold;line-height:1.3;padding-bottom:4px;letter-spacing:-0.01em;">
+                                  Refer candidates through EzRefer and earn
+                                </td>
+                              </tr>
+                              <tr>
+                                <td style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;color:#4A4A55;font-size:12px;line-height:1.4;">
+                                  Become a referrer today → <span style="color:#255d7f;text-decoration:underline;font-weight:600;">ezrefer.ai</span>
+                                </td>
+                              </tr>
+                            </table>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                </table>
+              </a>
+            </td>
+          </tr>
+        </table>
+        <!-- ============================================================ -->
+        <!-- SIGNATURE ENDS HERE                                          -->
+        <!-- ============================================================ -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Install instructions -->
+  <section class="instructions">
+    <h2>How to install</h2>
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="gmail" type="button">Gmail</button>
+      <button class="tab-btn" data-tab="outlook-web" type="button">Outlook (Web)</button>
+      <button class="tab-btn" data-tab="outlook-desktop" type="button">Outlook (Desktop)</button>
+    </div>
+
+    <div class="tab-panel active" id="panel-gmail">
+      <ol>
+        <li>Click <b>Copy signature</b> above (button turns green when done).</li>
+        <li>Open Gmail → click the <b>gear icon</b> (top right) → <b>See all settings</b>.</li>
+        <li>Scroll to <b>Signature</b> → click <b>+ Create new</b>, give it a name (e.g. "Main").</li>
+        <li>Click inside the signature editor box and paste — <kbd>Ctrl</kbd>+<kbd>V</kbd> on Windows, <kbd>Cmd</kbd>+<kbd>V</kbd> on Mac.</li>
+        <li>Under <b>Signature defaults</b>, set it for new emails and replies.</li>
+        <li>Scroll to the bottom and click <b>Save Changes</b>. Done.</li>
+      </ol>
+      <p style="margin-top:16px;color:var(--muted);font-size:13px;"><b>Tip:</b> If icons don't appear right away, refresh Gmail once. Images load from a public CDN and may take a second on first send.</p>
+    </div>
+
+    <div class="tab-panel" id="panel-outlook-web">
+      <ol>
+        <li>Click <b>Copy signature</b> above.</li>
+        <li>Open Outlook on the web → <b>gear icon</b> → <b>Mail</b> → <b>Compose and reply</b>.</li>
+        <li>Under <b>Email signature</b>, click <b>+ New signature</b> and name it.</li>
+        <li>Click into the editor and paste (<kbd>Ctrl</kbd>+<kbd>V</kbd> / <kbd>Cmd</kbd>+<kbd>V</kbd>).</li>
+        <li>Set it as default for <b>new messages</b> and <b>replies/forwards</b>.</li>
+        <li>Click <b>Save</b>.</li>
+      </ol>
+    </div>
+
+    <div class="tab-panel" id="panel-outlook-desktop">
+      <ol>
+        <li>Click <b>Copy signature</b> above.</li>
+        <li>Open Outlook desktop → <b>File</b> → <b>Options</b> → <b>Mail</b> → <b>Signatures…</b></li>
+        <li>Click <b>New</b>, name your signature.</li>
+        <li>Click inside the edit box at the bottom and paste (<kbd>Ctrl</kbd>+<kbd>V</kbd>).</li>
+        <li>Under <b>Choose default signature</b>, pick the account and set for New messages and Replies/forwards.</li>
+        <li>Click <b>OK</b>, then <b>OK</b> again.</li>
+      </ol>
+      <p style="margin-top:16px;color:var(--warn);font-size:13px;"><b>Note:</b> Outlook desktop uses the Word rendering engine — the phone icon (📞) may show as a box. If that happens, open the raw HTML below and replace <code>📞</code> with <code>Tel:</code>.</p>
+    </div>
+  </section>
+
+  <details class="raw">
+    <summary>View raw HTML (for advanced users / manual editing)</summary>
+    <p style="color:var(--muted);font-size:13px;margin:12px 0;">Auto-updates as you type. Paste this into any HTML-aware signature editor.</p>
+    <textarea id="raw-html" readonly onclick="this.select()"></textarea>
+  </details>
+
+  <footer class="foot">
+    Built for Gmail + Outlook · Uses inline styles + table layout for maximum email-client compatibility.
+  </footer>
+
+</div>
+
+<div class="toast" id="toast">Signature copied</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+
+  const ICONS = {
+    linkedin:  'https://img.icons8.com/color/32/linkedin.png',
+    instagram: 'https://img.icons8.com/color/32/instagram-new.png',
+    facebook:  'https://img.icons8.com/color/32/facebook-new.png',
+    x:         'https://img.icons8.com/color/32/twitterx--v2.png'
+  };
+
+  const THEMES = {
+    black: { name: '#000000', org: '#000000', phone: '#000000', label: 'Black',  hex: '#000000' },
+    teal:  { name: '#255d7f', org: '#255d7f', phone: '#255d7f', label: 'Teal',   hex: '#255d7f' }
+  };
+
+  let currentTheme = 'black';
+
+  const inputs = {
+    name:      $('in-name'),
+    title:     $('in-title'),
+    dept:      $('in-dept'),
+    company:   $('in-company'),
+    email:     $('in-email'),
+    linkedin:  $('in-linkedin'),
+    instagram: $('in-instagram'),
+    facebook:  $('in-facebook'),
+    x:         $('in-x')
+  };
+
+  // ---------- Phone list ----------
+  const phonesList = $('phones-list');
+  const addPhoneBtn = $('add-phone-btn');
+
+  function addPhoneRow(initialValue) {
+    const row = document.createElement('div');
+    row.className = 'phone-row';
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.placeholder = '+91 98765 43210';
+    input.autocomplete = 'off';
+    if (initialValue) input.value = initialValue;
+    input.addEventListener('input', render);
+
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'btn-remove';
+    remove.setAttribute('aria-label', 'Remove phone');
+    remove.textContent = '×';
+    remove.addEventListener('click', () => {
+      row.remove();
+      // Keep at least one row so user always has an input to fill
+      if (phonesList.children.length === 0) addPhoneRow('');
+      render();
+    });
+
+    row.appendChild(input);
+    row.appendChild(remove);
+    phonesList.appendChild(row);
+  }
+
+  addPhoneBtn.addEventListener('click', () => {
+    addPhoneRow('');
+    // Focus the new input
+    const rows = phonesList.querySelectorAll('.phone-row input');
+    if (rows.length) rows[rows.length - 1].focus();
+  });
+
+  function getPhones() {
+    return Array.from(phonesList.querySelectorAll('input'))
+      .map(i => i.value.trim())
+      .filter(Boolean);
+  }
+
+  // ---------- Escaping ----------
+  function escapeHtml(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+  function escapeAttr(s) { return escapeHtml(s); }
+
+  // ---------- Social ----------
+  function socialCell(url, iconUrl, alt) {
+    if (!url || !url.trim()) return '';
+    return '<td style="padding-right:10px;">'
+      + '<a href="' + escapeAttr(url.trim()) + '" target="_blank" style="text-decoration:none;">'
+      + '<img src="' + iconUrl + '" width="24" height="24" alt="' + alt + '" style="display:block;border:0;width:24px;height:24px;">'
+      + '</a></td>';
+  }
+
+  // ---------- Render ----------
+  function render() {
+    const theme = THEMES[currentTheme];
+
+    const name    = inputs.name.value.trim()    || 'Your Name';
+    const title   = inputs.title.value.trim();
+    const dept    = inputs.dept.value.trim();
+    const company = inputs.company.value.trim() || 'Your Company';
+    const email   = inputs.email.value.trim();
+    const phones  = getPhones();
+
+    // NAME — apply theme color
+    const nameEl = $('sig-name');
+    nameEl.textContent = name;
+    nameEl.style.color = theme.name;
+
+    // TITLE — hide row if empty
+    const titleRow = $('sig-title-row');
+    if (title) {
+      $('sig-title').textContent = title;
+      titleRow.style.display = '';
+    } else {
+      titleRow.style.display = 'none';
+    }
+
+    // ORG line: dept | company — apply theme color to bold text
+    const orgEl = $('sig-org');
+    let orgHtml = '';
+    const c = theme.org;
+    if (dept && company) {
+      orgHtml = '<b style="color:' + c + ';">' + escapeHtml(dept) + '</b> <span style="color:#E67E22;">|</span> <b style="color:' + c + ';">' + escapeHtml(company) + '</b>';
+    } else if (dept) {
+      orgHtml = '<b style="color:' + c + ';">' + escapeHtml(dept) + '</b>';
+    } else if (company) {
+      orgHtml = '<b style="color:' + c + ';">' + escapeHtml(company) + '</b>';
+    }
+    orgEl.innerHTML = orgHtml;
+    orgEl.parentElement.style.display = orgHtml ? '' : 'none';
+
+    // EMAIL
+    const emailRow = $('sig-email-row');
+    if (email) {
+      const emailEl = $('sig-email');
+      emailEl.href = 'mailto:' + email;
+      emailEl.textContent = email;
+      emailRow.style.display = '';
+    } else {
+      emailRow.style.display = 'none';
+    }
+
+    // PHONES — one line per phone
+    const phonesRow = $('sig-phones-row');
+    const phonesCell = $('sig-phones');
+    if (phones.length) {
+      phonesCell.style.color = theme.phone;
+      phonesCell.innerHTML = phones
+        .map(p => '📞&nbsp;' + escapeHtml(p))
+        .join('<br>');
+      phonesRow.style.display = '';
+    } else {
+      phonesRow.style.display = 'none';
+    }
+
+    // SOCIAL
+    const cells = [
+      socialCell(inputs.instagram.value, ICONS.instagram, 'Instagram'),
+      socialCell(inputs.linkedin.value,  ICONS.linkedin,  'LinkedIn'),
+      socialCell(inputs.facebook.value,  ICONS.facebook,  'Facebook'),
+      socialCell(inputs.x.value,         ICONS.x,         'X')
+    ].join('');
+
+    const socialRow = $('sig-social-row');
+    const socialCellEl = $('sig-social');
+    if (cells) {
+      socialCellEl.innerHTML = '<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"><tr>' + cells + '</tr></table>';
+      socialRow.style.display = '';
+    } else {
+      socialRow.style.display = 'none';
+    }
+
+    updateRawHtml();
+  }
+
+  function updateRawHtml() {
+    const html = $('sig-table').outerHTML;
+    const formatted = html.replace(/></g, '>\n<').replace(/\n{2,}/g, '\n');
+    $('raw-html').value = formatted;
+  }
+
+  // ---------- Wire up inputs ----------
+  Object.values(inputs).forEach(el => el.addEventListener('input', render));
+
+  // ---------- Theme swatches ----------
+  document.querySelectorAll('.swatch').forEach(sw => {
+    sw.addEventListener('click', () => {
+      const color = sw.dataset.color;
+      currentTheme = color;
+      document.querySelectorAll('.swatch').forEach(s => {
+        s.classList.toggle('active', s.dataset.color === color);
+      });
+      const t = THEMES[color];
+      $('theme-label').textContent = t.label;
+      $('theme-hex').textContent = t.hex;
+      render();
+    });
+  });
+
+  // ---------- Copy ----------
+  const copyBtn = $('copy-btn');
+  const toast = $('toast');
+  const origLabel = copyBtn.innerHTML;
+
+  function flashToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2200);
+  }
+
+  async function copySignature() {
+    const sigTable = $('sig-table');
+    const html = sigTable.outerHTML;
+    const text = sigTable.innerText;
+
+    let ok = false;
+    try {
+      if (navigator.clipboard && window.ClipboardItem) {
+        const item = new ClipboardItem({
+          'text/html':  new Blob([html], { type: 'text/html' }),
+          'text/plain': new Blob([text], { type: 'text/plain' })
+        });
+        await navigator.clipboard.write([item]);
+        ok = true;
+      }
+    } catch (e) { /* fall through */ }
+
+    if (!ok) {
+      try {
+        const range = document.createRange();
+        range.selectNode(sigTable);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        ok = document.execCommand('copy');
+        sel.removeAllRanges();
+      } catch (e) { ok = false; }
+    }
+
+    if (ok) {
+      copyBtn.classList.add('copied');
+      copyBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg> Copied — now paste in Gmail/Outlook';
+      flashToast('Signature copied — paste into Gmail or Outlook');
+      setTimeout(() => {
+        copyBtn.classList.remove('copied');
+        copyBtn.innerHTML = origLabel;
+      }, 3200);
+    } else {
+      flashToast('Copy failed — please select the raw HTML below and copy manually');
+    }
+  }
+
+  copyBtn.addEventListener('click', copySignature);
+
+  // ---------- Tabs ----------
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.tab;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.tab-panel').forEach(p => {
+        p.classList.toggle('active', p.id === 'panel-' + tab);
+      });
+    });
+  });
+
+  // ---------- Init ----------
+  addPhoneRow(''); // start with one empty phone row
+  render();
+})();
+</script>
+</body>
+</html>
